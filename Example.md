@@ -74,7 +74,8 @@ Let's implement the handler:
             if ($request->search->value) {
                 $query->where('(LOWER(u.login) LIKE :search OR' .
                               ' LOWER(u.fullname) LIKE :search)');
-                $query->setParameter('search', strtolower("%{$request->search->value}%"));
+                $query->setParameter('search',
+                                     strtolower("%{$request->search->value}%"));
             }
 
             // Filter by columns.
