@@ -72,7 +72,8 @@ Let's implement the handler:
 
             // Search.
             if ($request->search->value) {
-                $query->where('(LOWER(u.login) LIKE :search OR LOWER(u.fullname) LIKE :search)');
+                $query->where('(LOWER(u.login) LIKE :search OR' .
+                              ' LOWER(u.fullname) LIKE :search)');
                 $query->setParameter('search', strtolower("%{$request->search->value}%"));
             }
 
@@ -181,7 +182,8 @@ All we have to do is to call this function, providing it with original request a
         /** @var \DataTables\DataTablesInterface */
         $datatables = $this->get('datatables');
 
-        // Tell the DataTables service to process the request, specifying ID of the required handler.
+        // Tell the DataTables service to process the request,
+        // specifying ID of the required handler.
         $results = $datatables->handle($request, 'users');
 
         return new JsonResponse($results);
