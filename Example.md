@@ -1,1 +1,190 @@
-# Example
+### Scenery
+
+Let's assume you have `AppBundle\Entity\User` entity with `id`, `login`, and `fullname` fields, and you would like to show existing users in a DataTable using server-side processing mode.
+
+Your HTML might look like following:
+
+    <table id="users">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Login</th>
+                <th>Full name</th>
+            </tr>
+        </thead>
+    </table>
+
+and your JavaScript could be as following:
+
+    $('#users').DataTable({
+        serverSide: true,
+        ajax: '{{ path('users') }}'
+    });
+
+where `'users'` - named route in your Symfony application. The corresponding action must be able to process a request from DataTables plugin and respond with data in expected format as JSON (see [here](http://www.datatables.net/manual/server-side) for details).
+
+### Step 1. Implement request handler
+
+You have to create a handler for each DataTable instance. A handler must implements the `DataTableHandlerInterface` interface. The only function this interface contains is `handle`:
+
+    /**
+     * Handles specified DataTable request.
+     *
+     * @param   DataTableQuery $request
+     * @return  DataTableResults
+     * @throws  DataTableException
+     */
+    public function handle(DataTableQuery $request);
+
+The request from DataTable instance is mapped into `DataTableQuery` object automatically, so you don't have to extract sent parameters from the request. Moreover, the request is also validated, so your handler can rely on this object as containing a valid parameters. In case of invalid parameters the `DataTableException` will be automatically raised before the handler invocation.
+
+Let's implement the handler:
+
+    class UsersDataTable implements DataTableHandlerInterface
+    {
+        protected $doctrine;
+
+        /**
+         * Dependency Injection constructor.
+         *
+         * @param   RegistryInterface $doctrine
+         */
+        public function __construct(RegistryInterface $doctrine)
+        {
+            $this->doctrine = $doctrine;
+        }
+
+        /**
+         * {@inheritdoc}
+         */
+        public function handle(DataTableQuery $request)
+        {
+            $repository = $this->doctrine->getRepository('AppBundle:User');
+
+            $results = new DataTableResults();
+
+            // Total number of users.
+            $query = $repository->createQueryBuilder('u')->select('COUNT(u.id)');
+
+            $results->recordsTotal = $query->getQuery()->getSingleScalarResult();
+
+            $query = $repository->createQueryBuilder('u');
+
+            // Search.
+            if ($request->search->value) {
+                $query->where('(LOWER(u.login) LIKE :search OR LOWER(u.fullname) LIKE :search)');
+                $query->setParameter('search', strtolower("%{$request->search->value}%"));
+            }
+
+            // Filter by columns.
+            foreach ($request->columns as $column) {
+
+                if (!$column->search->value) {
+                    continue;
+                }
+
+                $value = strtolower($column->search->value);
+
+                // "Login" column
+                if ($column->data == 1) {
+                    $query->andWhere('LOWER(u.login) LIKE :login');
+                    $query->setParameter('login', "%{$value}%");
+                }
+                // "Full name" column
+                elseif ($column->data == 2) {
+                    $query->andWhere('LOWER(u.fullname) LIKE :fullname');
+                    $query->setParameter('fullname', "%{$value}%");
+                }
+            }
+
+            // Order.
+            foreach ($request->order as $order) {
+
+                // "ID" column
+                if ($order->column == 0) {
+                    $query->addOrderBy('u.id', $order->dir);
+                }
+                // "Login" column
+                elseif ($order->column == 1) {
+                    $query->addOrderBy('u.login', $order->dir);
+                }
+                // "Full name" column
+                elseif ($order->column == 2) {
+                    $query->addOrderBy('u.fullname', $order->dir);
+                }
+            }
+
+            /** @var \AppBundle\Entity\User[] $entities */
+            $users = $query->getQuery()->getResult();
+
+            $results->recordsFiltered = count($users);
+
+            for ($i = 0; $i < $request->length || $request->length == -1; $i++) {
+
+                $index = $i + $request->start;
+
+                if ($index >= $results->recordsFiltered) {
+                    break;
+                }
+
+                $user = $users[$index];
+
+                $results->data[] = [
+                    $user->getId(),
+                    $user->getLogin(),
+                    $user->getFullname(),
+                ];
+            }
+
+            return $results;
+        }
+    }
+
+As you can see, the handler is injected with Doctrine to get access to the database, and the only responsibility of the handler is to prepare and return a `DataTableResults` object.
+
+### Step 2. Register the handler
+
+The rest of the job is very short and easy. We have to register our handler as a service:
+
+    services:
+        datatable.users:
+            class: AppBundle\DataTables\UsersDataTable
+            tags: [{ name: datatable, id: users }]
+            arguments: [ "@doctrine" ]
+
+You may have as many handlers as needed. The important parts here are following:
+
+* each handler must be tagged with `name=datatable` tag,
+* each handler must have unique ID, specified via `id` tag.
+
+### Step 3. Invoke the handler
+
+The bundle appends a special service - `datatables`. This service implements the `DataTablesInterface` which contains the `handle` function as following:
+
+    /**
+     * @param   Request $request Original request.
+     * @param   string  $id      DataTable ID.
+     * @return  array Data to return in JSON response.
+     * @throws  DataTableException
+     */
+    public function handle(Request $request, $id);
+
+All we have to do is to call this function, providing it with original request and the handler ID. The result is ready to be returned as JSON data:
+
+    /**
+     * @Route("/users", name="users")
+     * @param   Request $request
+     * @return  JsonResponse
+     */
+    public function usersAction(Request $request)
+    {
+        /** @var \DataTables\DataTablesInterface */
+        $datatables = $this->get('datatables');
+
+        // Tell the DataTables service to process the request, specifying ID of the required handler.
+        $results = $datatables->handle($request, 'users');
+
+        return new JsonResponse($results);
+    }
+
+That's it.
