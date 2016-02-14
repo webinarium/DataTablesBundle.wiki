@@ -80,27 +80,6 @@ Let's implement the handler:
                                      strtolower("%{$request->search->value}%"));
             }
 
-            // Filter by columns.
-            foreach ($request->columns as $column) {
-
-                if (!$column->search->value) {
-                    continue;
-                }
-
-                $value = strtolower($column->search->value);
-
-                // "Login" column
-                if ($column->data == 1) {
-                    $query->andWhere('LOWER(u.login) LIKE :login');
-                    $query->setParameter('login', "%{$value}%");
-                }
-                // "Full name" column
-                elseif ($column->data == 2) {
-                    $query->andWhere('LOWER(u.fullname) LIKE :fullname');
-                    $query->setParameter('fullname', "%{$value}%");
-                }
-            }
-
             // Order.
             foreach ($request->order as $order) {
 
