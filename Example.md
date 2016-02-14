@@ -25,6 +25,8 @@ where `'users'` - named route in your Symfony application. The corresponding act
 
 ### Step 1. Implement request handler
 
+This part is biggest and most sophisticated, but it's not because of this bundle - it's always like that to handle requests from DataTables, and the bundle only makes it easier to extract request parameters and validate them.
+
 You have to create a handler for each DataTable instance. A handler must implements the `DataTableHandlerInterface` interface. The only function this interface contains is `handle`:
 
     /**
@@ -36,7 +38,7 @@ You have to create a handler for each DataTable instance. A handler must impleme
      */
     public function handle(DataTableQuery $request);
 
-The request from DataTable instance is mapped into `DataTableQuery` object automatically, so you don't have to extract sent parameters from the request. Moreover, the request is also validated, so your handler can rely on this object as containing a valid parameters. In case of invalid parameters the `DataTableException` will be automatically raised before the handler invocation.
+The request from DataTable instance is mapped into `DataTableQuery` object automatically, so you don't have to extract sent parameters from the request. Moreover, the request is also validated, so your handler can rely on this object as containing valid parameters. In case of invalid parameters the `DataTableException` will be automatically thrown before the handler invocation.
 
 Let's implement the handler:
 
@@ -180,14 +182,21 @@ All we have to do is to call this function, providing it with original request a
      */
     public function usersAction(Request $request)
     {
-        /** @var \DataTables\DataTablesInterface */
-        $datatables = $this->get('datatables');
+        try {
+            /** @var \DataTables\DataTablesInterface */
+            $datatables = $this->get('datatables');
 
-        // Tell the DataTables service to process the request,
-        // specifying ID of the required handler.
-        $results = $datatables->handle($request, 'users');
+            // Tell the DataTables service to process the request,
+            // specifying ID of the required handler.
+            $results = $datatables->handle($request, 'users');
 
-        return new JsonResponse($results);
+            return new JsonResponse($results);
+        }
+        catch (HttpException $e) {
+            // In fact the line below returns 400 HTTP status code.
+            // The message contains the error description.
+            return new Response($e->getMessage(), $e->getStatusCode());
+        }
     }
 
 That's it.
