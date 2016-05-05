@@ -36,7 +36,7 @@ You have to create a handler for each DataTable instance. A handler must impleme
      * @return  DataTableResults
      * @throws  DataTableException
      */
-    public function handle(DataTableQuery $request);
+    public function handle(DataTableQuery $request): DataTableResults;
 
 The request from DataTable instance is mapped into `DataTableQuery` object automatically, so you don't have to extract sent parameters from the request. Moreover, the request is also validated, so your handler can rely on this object as containing valid parameters. In case of invalid parameters the `DataTableException` will be automatically thrown before the handler invocation.
 
@@ -59,7 +59,7 @@ Let's implement the handler:
         /**
          * {@inheritdoc}
          */
-        public function handle(DataTableQuery $request)
+        public function handle(DataTableQuery $request): DataTableResults
         {
             $repository = $this->doctrine->getRepository('AppBundle:User');
 
@@ -150,7 +150,7 @@ The bundle appends a special service - `datatables`. This service implements the
      * @return  array Data to return in JSON response.
      * @throws  DataTableException
      */
-    public function handle(Request $request, $id);
+    public function handle(Request $request, string $id): array;
 
 All we have to do is to call this function, providing it with original request and the handler ID. The result is ready to be returned as JSON data:
 
@@ -159,7 +159,7 @@ All we have to do is to call this function, providing it with original request a
      * @param   Request $request
      * @return  JsonResponse
      */
-    public function usersAction(Request $request)
+    public function usersAction(Request $request): JsonResponse
     {
         try {
             /** @var \DataTables\DataTablesInterface */
@@ -174,7 +174,7 @@ All we have to do is to call this function, providing it with original request a
         catch (HttpException $e) {
             // In fact the line below returns 400 HTTP status code.
             // The message contains the error description.
-            return new Response($e->getMessage(), $e->getStatusCode());
+            return new JsonResponse($e->getMessage(), $e->getStatusCode());
         }
     }
 
