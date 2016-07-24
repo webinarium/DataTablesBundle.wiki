@@ -21,7 +21,7 @@ and your JavaScript could be as following:
         ajax: '{{ path('users') }}'
     });
 
-where `'users'` - named route in your Symfony application. The corresponding action must be able to process a request from DataTables plugin and respond with data in expected format as JSON (see [here](http://www.datatables.net/manual/server-side) for details).
+where `'users'` - named route in your Symfony application. The corresponding action must be able to process a request from DataTables plugin and respond with data in expected format as JSON (see [here](https://www.datatables.net/manual/server-side) for details).
 
 ### Step 1. Implement request handler
 
@@ -147,12 +147,12 @@ The bundle appends a special service - `datatables`. This service implements the
     /**
      * @param   Request $request Original request.
      * @param   string  $id      DataTable ID.
-     * @return  array Data to return in JSON response.
+     * @return  DataTableResults Object with data to return in JSON response.
      * @throws  DataTableException
      */
-    public function handle(Request $request, string $id): array;
+    public function handle(Request $request, string $id): DataTableResults;
 
-All we have to do is to call this function, providing it with original request and the handler ID. The result is ready to be returned as JSON data:
+All we have to do is to call this function, providing it with original request and the handler ID. The resulted object implements [JsonSerializable](https://secure.php.net/JsonSerializable) interface, so it's ready to be returned as JSON data:
 
     /**
      * @Route("/users", name="users")
