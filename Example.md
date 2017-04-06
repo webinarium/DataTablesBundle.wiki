@@ -32,9 +32,10 @@ You have to create a handler for each DataTable instance. A handler must impleme
     /**
      * Handles specified DataTable request.
      *
-     * @param   DataTableQuery $request
-     * @return  DataTableResults
-     * @throws  DataTableException
+     * @param DataTableQuery $request
+     *
+     * @return DataTableResults
+     * @throws DataTableException
      */
     public function handle(DataTableQuery $request): DataTableResults;
 
@@ -49,7 +50,7 @@ Let's implement the handler:
         /**
          * Dependency Injection constructor.
          *
-         * @param   RegistryInterface $doctrine
+         * @param RegistryInterface $doctrine
          */
         public function __construct(RegistryInterface $doctrine)
         {
@@ -133,7 +134,7 @@ The rest of the job is very short and easy. We have to register our handler as a
         datatable.users:
             class: AppBundle\DataTables\UsersDataTable
             tags: [{ name: datatable, id: users }]
-            arguments: [ "@doctrine" ]
+            arguments: [ '@doctrine' ]
 
 You may have as many handlers as needed. The important parts here are following:
 
@@ -145,10 +146,11 @@ You may have as many handlers as needed. The important parts here are following:
 The bundle appends a special service - `datatables`. This service implements the `DataTablesInterface` which contains the `handle` function as following:
 
     /**
-     * @param   Request $request Original request.
-     * @param   string  $id      DataTable ID.
-     * @return  DataTableResults Object with data to return in JSON response.
-     * @throws  DataTableException
+     * @param Request $request Original request.
+     * @param string  $id      DataTable ID.
+     *
+     * @return DataTableResults Object with data to return in JSON response.
+     * @throws DataTableException
      */
     public function handle(Request $request, string $id): DataTableResults;
 
@@ -156,25 +158,25 @@ All we have to do is to call this function, providing it with original request a
 
     /**
      * @Route("/users", name="users")
-     * @param   Request $request
-     * @return  JsonResponse
+     * @param Request $request
+     * @return JsonResponse
      */
     public function usersAction(Request $request): JsonResponse
     {
         try {
-            /** @var \DataTables\DataTablesInterface */
+            /** @var \DataTables\DataTablesInterface $datatables */
             $datatables = $this->get('datatables');
 
             // Tell the DataTables service to process the request,
             // specifying ID of the required handler.
             $results = $datatables->handle($request, 'users');
 
-            return new JsonResponse($results);
+            return $this->json($results);
         }
         catch (HttpException $e) {
             // In fact the line below returns 400 HTTP status code.
             // The message contains the error description.
-            return new JsonResponse($e->getMessage(), $e->getStatusCode());
+            return $this->json($e->getMessage(), $e->getStatusCode());
         }
     }
 
