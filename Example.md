@@ -39,8 +39,8 @@ You have to create a handler for each DataTable instance. A handler must impleme
  *
  * @param DataTableQuery $request
  *
- * @return DataTableResults
  * @throws DataTableException
+ * @return DataTableResults
  */
 public function handle(DataTableQuery $request): DataTableResults;
 ```
@@ -160,8 +160,8 @@ The bundle appends a special service - `datatables`. This service implements the
  * @param Request $request Original request.
  * @param string  $id      DataTable ID.
  *
- * @return DataTableResults Object with data to return in JSON response.
  * @throws DataTableException
+ * @return DataTableResults Object with data to return in JSON response.
  */
 public function handle(Request $request, string $id): DataTableResults;
 ```
