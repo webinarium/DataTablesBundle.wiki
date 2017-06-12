@@ -1,3 +1,10 @@
+### Contents
+
+- [Scenery](#scenery)
+- [Step 1. Implement request handler](#step-1-implement-request-handler)
+- [Step 2. Register the handler](#step-2-register-the-handler)
+- [Step 3. Invoke the handler](#step-3-invoke-the-handler)
+
 ### Scenery
 
 Let's assume you have `AppBundle\Entity\User` entity with `id`, `login`, and `fullname` fields, and you would like to show existing users in a DataTable using server-side processing mode.
