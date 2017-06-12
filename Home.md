@@ -4,6 +4,7 @@
 - [Step 1. Implement request handler](#step-1-implement-request-handler)
 - [Step 2. Register the handler](#step-2-register-the-handler)
 - [Step 3. Invoke the handler](#step-3-invoke-the-handler)
+- [Handlers service autoloading](#handlers-service-autoloading)
 
 ### Scenery
 
@@ -202,4 +203,30 @@ public function usersAction(Request $request): JsonResponse
 }
 ```
 
-That's it.
+### Handlers service autoloading
+
+Services can be [loaded automatically](https://symfony.com/doc/master/service_container/3.3-di-changes.html) as of Symfony 3.3. This lets you to specify your service configuration just once, so it won't needed to update each time you introduce a new DataTable handler.
+
+To use this feature just inherit your handlers from `AbstractDataTableHandler` and override the `ID` constant there. The class from our example above could look as following:
+
+```php
+class UsersDataTable extends AbstractDataTableHandler
+{
+    const ID = 'users';
+
+    ...
+}
+```
+
+Now, when we moved the tag ID to the class implementation, the service configuration could be simplified to the following:
+
+```yaml
+services:
+    AppBundle\DataTables\:
+        resource: '../../src/AppBundle/DataTables'
+        autowire: true
+        public: false
+        tags: [ datatable ]
+```
+
+Such configuration will work for all your handlers, present and future.
