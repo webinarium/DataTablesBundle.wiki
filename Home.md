@@ -58,6 +58,11 @@ The request from DataTable instance is mapped into `DataTableQuery` object autom
 Let's implement the handler:
 
 ```php
+use DataTables\DataTableHandlerInterface;
+use DataTables\DataTableQuery;
+use DataTables\DataTableResults;
+use Symfony\Bridge\Doctrine\RegistryInterface;
+
 class UsersDataTable implements DataTableHandlerInterface
 {
     protected $doctrine;
@@ -77,6 +82,7 @@ class UsersDataTable implements DataTableHandlerInterface
      */
     public function handle(DataTableQuery $request): DataTableResults
     {
+        /** @var \Doctrine\ORM\EntityRepository $repository */
         $repository = $this->doctrine->getRepository('AppBundle:User');
 
         $results = new DataTableResults();
@@ -113,7 +119,7 @@ class UsersDataTable implements DataTableHandlerInterface
             }
         }
 
-        /** @var \AppBundle\Entity\User[] $entities */
+        /** @var \AppBundle\Entity\User[] $users */
         $users = $query->getQuery()->getResult();
 
         $results->recordsFiltered = count($users);
