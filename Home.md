@@ -89,9 +89,9 @@ class UsersDataTable implements DataTableHandlerInterface
 
         // Total number of users.
         $query = $repository->createQueryBuilder('u')->select('COUNT(u.id)');
-
         $results->recordsTotal = $query->getQuery()->getSingleScalarResult();
 
+        // Query to get requested entities.
         $query = $repository->createQueryBuilder('u');
 
         // Search.
@@ -141,21 +141,19 @@ class UsersDataTable implements DataTableHandlerInterface
             }
         }
 
+        // Get filtered count.
+        $queryCount = clone $query;
+        $queryCount->select('COUNT(u.id)');
+        $results->recordsFiltered = $queryCount->getQuery()->getSingleScalarResult();;
+
+        // Restrict results.
+        $query->setMaxResults($request->length);
+        $query->setFirstResult($request->start);
+
         /** @var \AppBundle\Entity\User[] $users */
         $users = $query->getQuery()->getResult();
 
-        $results->recordsFiltered = count($users);
-
-        for ($i = 0; $i < $request->length || $request->length == -1; $i++) {
-
-            $index = $i + $request->start;
-
-            if ($index >= $results->recordsFiltered) {
-                break;
-            }
-
-            $user = $users[$index];
-
+        foreach ($users as $user) {
             $results->data[] = [
                 $user->getId(),
                 $user->getLogin(),
