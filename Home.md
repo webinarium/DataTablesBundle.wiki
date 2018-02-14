@@ -144,7 +144,7 @@ class UsersDataTable implements DataTableHandlerInterface
         // Get filtered count.
         $queryCount = clone $query;
         $queryCount->select('COUNT(u.id)');
-        $results->recordsFiltered = $queryCount->getQuery()->getSingleScalarResult();;
+        $results->recordsFiltered = $queryCount->getQuery()->getSingleScalarResult();
 
         // Restrict results.
         $query->setMaxResults($request->length);
@@ -203,7 +203,36 @@ public function handle(Request $request, string $id): DataTableResults;
 All we have to do is to call this function, providing it with original request and the handler ID. The resulted object implements [JsonSerializable](https://secure.php.net/JsonSerializable) interface, so it's ready to be returned as JSON data:
 
 ```php
+use DataTables\DataTablesInterface;
+
 /**
+ * Symfony 3.4 and above
+ *
+ * @Route("/users", name="users")
+ *
+ * @param Request $request
+ * @param DataTablesInterface $datatables
+ * @return JsonResponse
+ */
+public function usersAction(Request $request, DataTablesInterface $datatables): JsonResponse
+{
+    try {
+        // Tell the DataTables service to process the request,
+        // specifying ID of the required handler.
+        $results = $datatables->handle($request, 'users');
+
+        return $this->json($results);
+    }
+    catch (HttpException $e) {
+        // In fact the line below returns 400 HTTP status code.
+        // The message contains the error description.
+        return $this->json($e->getMessage(), $e->getStatusCode());
+    }
+}
+
+/**
+ * Symfony 3.3 and below
+ *
  * @Route("/users", name="users")
  *
  * @param Request $request
