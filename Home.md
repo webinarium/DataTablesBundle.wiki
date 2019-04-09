@@ -124,6 +124,11 @@ class UsersDataTable implements DataTableHandlerInterface
             }
         }
 
+        // Get filtered count.
+        $queryCount = clone $query;
+        $queryCount->select('COUNT(u.id)');
+        $results->recordsFiltered = $queryCount->getQuery()->getSingleScalarResult();
+
         // Order.
         foreach ($request->order as $order) {
 
@@ -140,11 +145,6 @@ class UsersDataTable implements DataTableHandlerInterface
                 $query->addOrderBy('u.fullname', $order->dir);
             }
         }
-
-        // Get filtered count.
-        $queryCount = clone $query;
-        $queryCount->select('COUNT(u.id)');
-        $results->recordsFiltered = $queryCount->getQuery()->getSingleScalarResult();
 
         // Restrict results.
         $query->setMaxResults($request->length);
