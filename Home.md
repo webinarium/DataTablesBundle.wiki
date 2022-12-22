@@ -4,6 +4,7 @@
 - [Step 1. Implement request handler](#step-1-implement-request-handler)
 - [Step 2. Register the handler](#step-2-register-the-handler)
 - [Step 3. Invoke the handler](#step-3-invoke-the-handler)
+- [Using context](#using-context)
 - [Handlers service autoloading](#handlers-service-autoloading)
 
 ### Scenery
@@ -46,11 +47,12 @@ You have to create a handler for each DataTable instance. A handler must impleme
  * Handles specified DataTable request.
  *
  * @param DataTableQuery $request
+ * @param array          $context
  *
  * @throws DataTableException
  * @return DataTableResults
  */
-public function handle(DataTableQuery $request): DataTableResults;
+public function handle(DataTableQuery $request, array $context = []): DataTableResults;
 ```
 
 The request from DataTable instance is mapped into `DataTableQuery` object automatically, so you don't have to extract sent parameters from the request. Moreover, the request is also validated, so your handler can rely on this object as containing valid parameters. In case of invalid parameters the `DataTableException` will be automatically thrown before the handler invocation.
@@ -80,7 +82,7 @@ class UsersDataTable implements DataTableHandlerInterface
     /**
      * {@inheritdoc}
      */
-    public function handle(DataTableQuery $request): DataTableResults
+    public function handle(DataTableQuery $request, array $context = []): DataTableResults
     {
         /** @var \Doctrine\ORM\EntityRepository $repository */
         $repository = $this->doctrine->getRepository('AppBundle:User');
@@ -193,11 +195,12 @@ The bundle appends a special service - `datatables`. This service implements the
 /**
  * @param Request $request Original request.
  * @param string  $id      DataTable ID.
+ * @param array   $context Optional context of the request.
  *
  * @throws DataTableException
  * @return DataTableResults Object with data to return in JSON response.
  */
-public function handle(Request $request, string $id): DataTableResults;
+public function handle(Request $request, string $id, array $context = []): DataTableResults;
 ```
 
 All we have to do is to call this function, providing it with original request and the handler ID. The resulted object implements [JsonSerializable](https://secure.php.net/JsonSerializable) interface, so it's ready to be returned as JSON data:
@@ -255,6 +258,24 @@ public function usersAction(Request $request): JsonResponse
         // The message contains the error description.
         return $this->json($e->getMessage(), $e->getStatusCode());
     }
+}
+```
+
+### Using context
+
+If you need to pass some extra data to the handler, you can use the `$context` parameter as in the example below.
+
+```php
+public function usersAction(Request $request, DataTablesInterface $datatables): JsonResponse
+{
+    $context = [
+        'ignoreBlank'  => true,
+        'customFilter' => $request->get('custom'),
+    ];
+
+    $results = $datatables->handle($request, 'users', $context);
+
+    return $this->json($results);
 }
 ```
 
