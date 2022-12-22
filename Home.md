@@ -209,8 +209,6 @@ All we have to do is to call this function, providing it with original request a
 use DataTables\DataTablesInterface;
 
 /**
- * Symfony 3.4 and above
- *
  * @Route("/users", name="users")
  *
  * @param Request $request
@@ -220,33 +218,6 @@ use DataTables\DataTablesInterface;
 public function usersAction(Request $request, DataTablesInterface $datatables): JsonResponse
 {
     try {
-        // Tell the DataTables service to process the request,
-        // specifying ID of the required handler.
-        $results = $datatables->handle($request, 'users');
-
-        return $this->json($results);
-    }
-    catch (HttpException $e) {
-        // In fact the line below returns 400 HTTP status code.
-        // The message contains the error description.
-        return $this->json($e->getMessage(), $e->getStatusCode());
-    }
-}
-
-/**
- * Symfony 3.3 and below
- *
- * @Route("/users", name="users")
- *
- * @param Request $request
- * @return JsonResponse
- */
-public function usersAction(Request $request): JsonResponse
-{
-    try {
-        /** @var \DataTables\DataTablesInterface $datatables */
-        $datatables = $this->get('datatables');
-
         // Tell the DataTables service to process the request,
         // specifying ID of the required handler.
         $results = $datatables->handle($request, 'users');
